@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Throttle an array of task: Interview Walkthrough</title>
+<style>
+  :root { --bg: #0f1117; --panel: #171a23; --panel-2: #1e222d; --border: #2a2f3d; --text: #e6e8ee; --muted: #9aa3b2; --accent: #6c8cff; --ok: #34d399; --bad: #f87171; --warn: #fbbf24; --code: #ffd479; --code-bg: #0c0e14; }
+  * { box-sizing: border-box; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .page { display: grid; grid-template-columns: 200px 1fr; max-width: 1200px; margin: 0 auto; }
+  .sidebar { position: sticky; top: 0; height: 100vh; padding: 32px 16px 32px 24px; border-right: 1px solid var(--border); overflow-y: auto; font-size: 13px; }
+  .sidebar-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .toc-list { list-style: none; padding: 0; margin: 0; } .toc-list li { margin-bottom: 4px; }
+  .toc-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); transition: all .15s; }
+  .toc-list a:hover { background: rgba(108,140,255,.08); color: var(--text); text-decoration: none; }
+  .toc-list a.active { background: rgba(108,140,255,.12); color: var(--accent); font-weight: 600; }
+  .toc-list .toc-sub { padding-left: 20px; }
+  .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--border); z-index: 100; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .15s; border-radius: 0 2px 2px 0; }
+  .content { min-width: 0; }
+  header { padding: 48px 36px 28px; border-bottom: 1px solid var(--border); }
+  .kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  h1 { margin: 10px 0 8px; font-size: 32px; line-height: 1.2; }
+  header .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge-meta { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+  .badge-meta b { color: var(--accent); font-weight: 600; }
+  .badge-meta.company b { color: var(--warn); }
+  main { padding: 0 36px 80px; display: grid; gap: 0; }
+  section.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-top: 22px; }
+  .card h2 { margin: 0 0 6px; font-size: 22px; } .card h2 + .hint { margin: 0 0 18px; }
+  .hint { color: var(--muted); font-size: 13px; } h3 { font-size: 17px; margin: 0 0 8px; color: var(--text); }
+  header .lede, .card p, .card ul { max-width: 70ch; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; color: var(--code); }
+  .code-wrap { position: relative; margin: 12px 0; }
+  .code-wrap pre { margin: 0; padding: 14px 16px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; font-size: 13px; color: #cfd6e4; line-height: 1.55; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--muted); cursor: pointer; transition: all .15s; }
+  .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .copy-btn.copied { background: var(--ok); color: #fff; border-color: var(--ok); }
+  ul { margin: 8px 0; padding-left: 22px; } li { margin: 4px 0; }
+  .problem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .io-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .io-box .label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 8px; }
+  .step { display: grid; grid-template-columns: 38px 1fr; gap: 14px; padding: 18px 0; border-top: 1px solid var(--border); }
+  .step:first-of-type { border-top: 0; padding-top: 4px; }
+  .step-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(108,140,255,.15); color: var(--accent); font-weight: 700; font-size: 14px; border: 1px solid rgba(108,140,255,.35); }
+  .step-body h3 { margin: 3px 0 8px; font-size: 17px; } .step-body p { margin: 0 0 10px; } .step-body .code-wrap { margin-top: 10px; }
+  .say { border-left: 3px solid var(--accent); background: rgba(108,140,255,.07); padding: 8px 12px; border-radius: 0 8px 8px 0; font-style: italic; color: #cdd5e8; margin: 0 0 10px; }
+  .callout { padding: 14px 16px; border-radius: 8px; margin: 14px 0; font-size: 14px; line-height: 1.6; }
+  .callout-title { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .callout.tip { background: rgba(52,211,153,.08); border-left: 3px solid var(--ok); } .callout.tip .callout-title { color: var(--ok); }
+  .callout.info { background: rgba(108,140,255,.08); border-left: 3px solid var(--accent); } .callout.info .callout-title { color: var(--accent); }
+  .callout.warn { background: rgba(251,191,36,.08); border-left: 3px solid var(--warn); } .callout.warn .callout-title { color: var(--warn); }
+  .sub-step-header { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 22px; margin-bottom: 8px; padding-top: 16px; border-top: 1px dashed var(--border); }
+  .takeaway { border-left: 3px solid var(--ok); background: rgba(52,211,153,.07); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  #question { background: transparent; border: 0; border-radius: 0; padding: 6px 0 8px; }
+  #insights, #takeaway { background: transparent; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 22px 0 6px; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 36px 60px; color: var(--muted); font-size: 13px; }
+  .related { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 12px; }
+  .related-label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } .sidebar { display: none; } header { padding: 32px 20px 24px; } main { padding: 0 20px 60px; } footer { padding: 0 20px 40px; } h1 { font-size: 26px; } }
+  @media (max-width: 680px) { .problem-grid { grid-template-columns: 1fr; } .step { grid-template-columns: 30px 1fr; gap: 10px; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .step, section.card { animation: fadeUp .4s ease both; }
+</style>
+</head>
+<body>
+
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="page">
+  <nav class="sidebar">
+    <div class="sidebar-label">On this page</div>
+    <ul class="toc-list">
+<li><a href="#question">The Question</a></li><li><a href="#scenarios">How It&rsquo;s Asked</a></li><li><a href="#steps">Step by Step</a></li><li class="toc-sub"><a href="#step-1">1. What is a throttling?</a></li><li class="toc-sub"><a href="#step-2">2. Throttling an array of tasks.</a></li><li class="toc-sub"><a href="#step-3">3. Test it</a></li><li><a href="#insights">Key Insights</a></li><li><a href="#takeaway">Takeaway</a></li>
+    </ul>
+  </nav>
+
+  <div class="content">
+    <header>
+      <div class="kicker">JavaScript Interview &middot; Implementation Question</div>
+      <h1>Throttle an array of task</h1>
+      <p class="lede">Video_URL : https://youtu.be/4iu9rQBCAGg?si=20GIA9aJnWepAi_V Implement a throttler that executes an array of tasks. When the throttler is passed a number, only executes that number of the tasks and passes the other tasks into a queue.</p>
+      <div class="badges">
+<span class="badge-meta"><b>Difficulty:</b> &#11088;&#11088;</span><span class="badge-meta"><b>Category:</b> Rate Limiting</span><span class="badge-meta"><b>Frequency:</b> Medium</span>
+      </div>
+    </header>
+
+    <main>
+<section class="card" id="question"><h2>The question</h2><p class="hint">Restate what the interviewer is really asking before you write code.</p><p>Video_URL : https://youtu.be/4iu9rQBCAGg?si=20GIA9aJnWepAi_V Implement a throttler that executes an array of tasks. When the throttler is passed a number, only executes that number of the tasks and passes the other tasks into a queue.</p><div class="problem-grid"><div class="io-box"><div class="label">Input</div><div class="code-wrap"><pre><code>const task = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const count = 5;
+
+throttle(task, count, 2000); // [1, 2, 3, 4, 5] // immediately 
+throttle(task, count, 2000); // [6, 7, 8, 9, 10] // after 2 seconds
+throttle(task, count, 2000); // [1, 2, 3, 4, 5] // after 2 seconds 
+
+In each call, 10 new tasks are pushed and only 5 are executed, remaining are stored in the queue.
+
+
+Throttling is a way/technique to restrict the number of function execution/calls.
+
+
+For this implementation, we will modify the [original throttle function](https://learnersbucket.com/examples/interview/what-is-throttling-in-javascript) to accept an array of tasks and a count and run the number of tasks the same as the count.
+
+In the original implementation, we will add a queue array that will store the task. In each throttle call, copy all the tasks to the queue and then run only the count of tasks from the queue and so on in the consecutive call.
+
+By default, the count will be of the same size as the array of tasks.
+
+const throttle = (task, count = task.length, callback, delay = 1000) =&gt; {
+  // track the throttle
+  let lastFunc;
+  let lastRan;
+  
+  // track the task
+  let queue = [];
+  
+  return function() {
+    // store the context to pass it to the callback function
+    const context = this;
+    const args = arguments; 
+    
+    // if the throttle is executed the first time
+    // run it immediately
+    if (!lastRan) {
+      // copy all the tasks to the queue
+      queue = [...queue, ...task];
+      
+      // get the amount of task to run
+      const execute = queue.splice(0, count);
+      
+      // pass those tasks to the callback
+      callback(execute); 
+      
+      // update the last ran time
+      // to run it after the delay
+      lastRan = Date.now();
+    } else {
+      // clear the timer 
+      clearTimeout(lastFunc);
+      
+      // start a new timer
+      // run the function after the delay
+      lastFunc = setTimeout(function() {
+        // calc the difference between // the last ran and current time
+        // if it is greater than the delay // invoke it
+        if ((Date.now() - lastRan) &gt;= delay) {
+          // copy all the tasks to the queue
+          queue = [...queue, ...task];
+          
+           // get the amount of task to run
+          const execute = queue.splice(0, count);
+          
+          // pass those tasks to the callback
+          callback(execute);
+          
+          // update the last ran time
+          // to run it after the delay
+          lastRan = Date.now();
+        }
+      }, delay - (Date.now() - lastRan));
+    }
+  }
+};
+
+Input:
+// this will add these tasks at each call
+btn.addEventListener('click',  throttle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 2, (task) =&gt; {
+  console.log(task);
+}, 2000));</code></pre></div></div><div class="io-box"><div class="label">Output</div><div class="code-wrap"><pre><code>[object Array] (2)</code></pre></div></div></div></section>
+<section class="card" id="scenarios"><h2>How the question is asked</h2><div class="step" id="scenario-a"><div class="step-num">A</div><div class="step-body"><h3>Direct request</h3><p class="say">&ldquo;Video_URL : https://youtu.be/4iu9rQBCAGg?si=20GIA9aJnWepAi_V Implement a throttler that executes an array of tasks. When the throttler is passed a number, only executes that number&rdquo;</p><p>The interviewer wants to see you reason about rate limiting and get a working implementation.</p></div></div><div class="step" id="scenario-b"><div class="step-num">B</div><div class="step-body"><h3>Compare the approaches</h3><p class="say">&ldquo;Start simple, then ask me to handle the harder case.&rdquo;</p></div></div></section>
+<section class="card" id="steps"><h2>How to answer, step by step</h2><div class="step" id="step-1"><div class="step-num">1</div><div class="step-body"><h3>What is a throttling?</h3><p>Throttling is a way/technique to restrict the number of function execution/calls.</p></div></div><div class="step" id="step-2"><div class="step-num">2</div><div class="step-body"><h3>Throttling an array of tasks.</h3><p>For this implementation, we will modify the <a href="https://learnersbucket.com/examples/interview/what-is-throttling-in-javascript" target="_blank" rel="noopener">original throttle function</a> to accept an array of tasks and a count and run the number of tasks the same as the count.</p><p>In the original implementation, we will add a queue array that will store the task. In each throttle call, copy all the tasks to the queue and then run only the count of tasks from the queue and so on in the consecutive call.</p><p>By default, the count will be of the same size as the array of tasks.</p><p>const throttle = (task, count = task.length, callback, delay = 1000) =&gt; { // track the throttle let lastFunc; let lastRan;</p><p>// track the task let queue = [];</p><p>return function() { // store the context to pass it to the callback function const context = this; const args = arguments;</p><p>// if the throttle is executed the first time // run it immediately if (!lastRan) { // copy all the tasks to the queue queue = [...queue, ...task];</p><p>// get the amount of task to run const execute = queue.splice(0, count);</p><p>// pass those tasks to the callback callback(execute);</p><p>// update the last ran time // to run it after the delay lastRan = Date.now(); } else { // clear the timer clearTimeout(lastFunc);</p><p>// start a new timer // run the function after the delay lastFunc = setTimeout(function() { // calc the difference between // the last ran and current time // if it is greater than the delay // invoke it if ((Date.now() - lastRan) &gt;= delay) { // copy all the tasks to the queue queue = [...queue, ...task];</p><p>// get the amount of task to run const execute = queue.splice(0, count);</p><p>// pass those tasks to the callback callback(execute);</p><p>// update the last ran time // to run it after the delay lastRan = Date.now(); } }, delay - (Date.now() - lastRan)); } } };</p><p>Input: // this will add these tasks at each call btn.addEventListener('click',  throttle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 2, (task) =&gt; { console.log(task); }, 2000));</p><p>Output: // [object Array] (2) [1,2] // 1st call</p><p>// [object Array] (2) [3,4] // 2nd call after 2 seconds</p><p>// [object Array] (2) [5,6] // 3rd call after 2 seconds</p><p>// [object Array] (2) [7,8] // 4th call after 2 seconds</p><p>// [object Array] (2) [9,10] // 5th call after 2 seconds</p><p>// [object Array] (2) [1,2] // 6th call after 2 seconds</p></div></div><div class="step" id="step-3"><div class="step-num">3</div><div class="step-body"><h3>Test it</h3><p>Input: const task = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; const count = 5;</p><p>throttle(task, count, 2000); // [1, 2, 3, 4, 5] // immediately throttle(task, count, 2000); // [6, 7, 8, 9, 10] // after 2 seconds throttle(task, count, 2000); // [1, 2, 3, 4, 5] // after 2 seconds</p><p>In each call, 10 new tasks are pushed and only 5 are executed, remaining are stored in the queue.</p></div></div></section>
+<section class="card" id="insights"><h2>Key insights</h2><ul><li>Each call takes a batch of tasks, a count and a window; only <code>count</code> tasks run immediately and the rest stay queued.</li><li>A plain array used as a FIFO queue is enough &mdash; <code>shift()</code> for the next batch, keep the remainder for the following window.</li><li><code>setTimeout</code> schedules the next drain, so the backlog empties progressively rather than all at once.</li><li>The queue is what makes the work resumable: pausing is just declining to schedule the next drain.</li></ul></section>
+<section class="card" id="takeaway"><h2>Takeaway</h2><div class="takeaway"><p>This extends the classic throttle from &ldquo;rate-limit one function&rdquo; to &ldquo;rate-limit a workload&rdquo;, which is the shape most real queueing and batching problems take.</p></div></section>
+    </main>
+
+    <footer>
+<div class="related"><span class="related-label">Related</span><a href="../61_Implement_Throttling/61_Implement_Throttling.html">Implement Throttling</a><a href="../62_Implement_Debouncing/62_Implement_Debouncing.html">Implement Debouncing</a><a href="59_Throttle_an_Array_of_Tasks.md">Source markdown</a></div><div>Reference: <a href="https://learnersbucket.com/examples/interview/throttle-an-array-of-task/" target="_blank" rel="noopener">Original article</a></div>
+    </footer>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.code-wrap').forEach(wrap => {
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn'; btn.textContent = 'Copy';
+  btn.addEventListener('click', () => {
+    const code = wrap.querySelector('code');
+    navigator.clipboard.writeText(code.textContent).then(() => {
+      btn.textContent = 'Copied!'; btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  });
+  wrap.appendChild(btn);
+});
+window.addEventListener('scroll', () => {
+  const fill = document.getElementById('progressFill');
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  fill.style.width = docHeight > 0 ? (scrollTop / docHeight * 100) + '%' : '0%';
+});
+const tocLinks = document.querySelectorAll('.toc-list a');
+const sections = [];
+tocLinks.forEach(link => {
+  const id = link.getAttribute('href').slice(1);
+  const el = document.getElementById(id);
+  if (el) sections.push({ id, el, link });
+});
+function updateToc() {
+  let current = sections[0];
+  for (const s of sections) { if (s.el.getBoundingClientRect().top <= 120) current = s; }
+  tocLinks.forEach(l => l.classList.remove('active'));
+  if (current) current.link.classList.add('active');
+}
+window.addEventListener('scroll', updateToc);
+updateToc();
+</script>
+</body>
+</html>

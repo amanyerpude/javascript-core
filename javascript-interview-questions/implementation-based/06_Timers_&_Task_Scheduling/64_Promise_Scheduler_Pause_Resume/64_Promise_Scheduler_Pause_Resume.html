@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Promise Scheduler Challenge: Interview Walkthrough</title>
+<style>
+  :root { --bg: #0f1117; --panel: #171a23; --panel-2: #1e222d; --border: #2a2f3d; --text: #e6e8ee; --muted: #9aa3b2; --accent: #6c8cff; --ok: #34d399; --bad: #f87171; --warn: #fbbf24; --code: #ffd479; --code-bg: #0c0e14; }
+  * { box-sizing: border-box; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .page { display: grid; grid-template-columns: 200px 1fr; max-width: 1200px; margin: 0 auto; }
+  .sidebar { position: sticky; top: 0; height: 100vh; padding: 32px 16px 32px 24px; border-right: 1px solid var(--border); overflow-y: auto; font-size: 13px; }
+  .sidebar-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .toc-list { list-style: none; padding: 0; margin: 0; } .toc-list li { margin-bottom: 4px; }
+  .toc-list a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--muted); transition: all .15s; }
+  .toc-list a:hover { background: rgba(108,140,255,.08); color: var(--text); text-decoration: none; }
+  .toc-list a.active { background: rgba(108,140,255,.12); color: var(--accent); font-weight: 600; }
+  .toc-list .toc-sub { padding-left: 20px; }
+  .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: var(--border); z-index: 100; }
+  .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width .15s; border-radius: 0 2px 2px 0; }
+  .content { min-width: 0; }
+  header { padding: 48px 36px 28px; border-bottom: 1px solid var(--border); }
+  .kicker { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+  h1 { margin: 10px 0 8px; font-size: 32px; line-height: 1.2; }
+  header .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; max-width: 70ch; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge-meta { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+  .badge-meta b { color: var(--accent); font-weight: 600; }
+  .badge-meta.company b { color: var(--warn); }
+  main { padding: 0 36px 80px; display: grid; gap: 0; }
+  section.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-top: 22px; }
+  .card h2 { margin: 0 0 6px; font-size: 22px; } .card h2 + .hint { margin: 0 0 18px; }
+  .hint { color: var(--muted); font-size: 13px; } h3 { font-size: 17px; margin: 0 0 8px; color: var(--text); }
+  header .lede, .card p, .card ul { max-width: 70ch; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; color: var(--code); }
+  .code-wrap { position: relative; margin: 12px 0; }
+  .code-wrap pre { margin: 0; padding: 14px 16px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; font-size: 13px; color: #cfd6e4; line-height: 1.55; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--muted); cursor: pointer; transition: all .15s; }
+  .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .copy-btn.copied { background: var(--ok); color: #fff; border-color: var(--ok); }
+  ul { margin: 8px 0; padding-left: 22px; } li { margin: 4px 0; }
+  .problem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .io-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .io-box .label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 8px; }
+  .step { display: grid; grid-template-columns: 38px 1fr; gap: 14px; padding: 18px 0; border-top: 1px solid var(--border); }
+  .step:first-of-type { border-top: 0; padding-top: 4px; }
+  .step-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(108,140,255,.15); color: var(--accent); font-weight: 700; font-size: 14px; border: 1px solid rgba(108,140,255,.35); }
+  .step-body h3 { margin: 3px 0 8px; font-size: 17px; } .step-body p { margin: 0 0 10px; } .step-body .code-wrap { margin-top: 10px; }
+  .say { border-left: 3px solid var(--accent); background: rgba(108,140,255,.07); padding: 8px 12px; border-radius: 0 8px 8px 0; font-style: italic; color: #cdd5e8; margin: 0 0 10px; }
+  .callout { padding: 14px 16px; border-radius: 8px; margin: 14px 0; font-size: 14px; line-height: 1.6; }
+  .callout-title { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .callout.tip { background: rgba(52,211,153,.08); border-left: 3px solid var(--ok); } .callout.tip .callout-title { color: var(--ok); }
+  .callout.info { background: rgba(108,140,255,.08); border-left: 3px solid var(--accent); } .callout.info .callout-title { color: var(--accent); }
+  .callout.warn { background: rgba(251,191,36,.08); border-left: 3px solid var(--warn); } .callout.warn .callout-title { color: var(--warn); }
+  .sub-step-header { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 22px; margin-bottom: 8px; padding-top: 16px; border-top: 1px dashed var(--border); }
+  .takeaway { border-left: 3px solid var(--ok); background: rgba(52,211,153,.07); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  #question { background: transparent; border: 0; border-radius: 0; padding: 6px 0 8px; }
+  #insights, #takeaway { background: transparent; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 22px 0 6px; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 36px 60px; color: var(--muted); font-size: 13px; }
+  .related { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 12px; }
+  .related-label { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } .sidebar { display: none; } header { padding: 32px 20px 24px; } main { padding: 0 20px 60px; } footer { padding: 0 20px 40px; } h1 { font-size: 26px; } }
+  @media (max-width: 680px) { .problem-grid { grid-template-columns: 1fr; } .step { grid-template-columns: 30px 1fr; gap: 10px; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .step, section.card { animation: fadeUp .4s ease both; }
+</style>
+</head>
+<body>
+
+<div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="page">
+  <nav class="sidebar">
+    <div class="sidebar-label">On this page</div>
+    <ul class="toc-list">
+<li><a href="#question">The Question</a></li><li><a href="#scenarios">How It&rsquo;s Asked</a></li><li><a href="#steps">Step by Step</a></li><li class="toc-sub"><a href="#step-1">1. Understand the requirement</a></li><li class="toc-sub"><a href="#step-2">2. 2. Constructor &amp; Options</a></li><li class="toc-sub"><a href="#step-3">3. Constructor Signature</a></li><li class="toc-sub"><a href="#step-4">4. The options Object</a></li><li class="toc-sub"><a href="#step-5">5. 3. Class Methods</a></li><li class="toc-sub"><a href="#step-6">6. run()</a></li><li class="toc-sub"><a href="#step-7">7. async pause()</a></li><li class="toc-sub"><a href="#step-8">8. getState()</a></li><li class="toc-sub"><a href="#step-9">9. runAllUnexecutedFunctions()</a></li><li class="toc-sub"><a href="#step-10">10. Input: Array of Functions</a></li><li class="toc-sub"><a href="#step-11">11. 🧪 Senior Frontend Machine Coding Inter</a></li><li class="toc-sub"><a href="#step-12">12. Where:</a></li><li class="toc-sub"><a href="#step-13">13. tasks</a></li><li class="toc-sub"><a href="#step-14">14. options (Optional)</a></li><li class="toc-sub"><a href="#step-15">15. Behavior:</a></li><li class="toc-sub"><a href="#step-16">16. ⚙️ Required Methods</a></li><li class="toc-sub"><a href="#step-17">17. 1️⃣ run()</a></li><li class="toc-sub"><a href="#step-18">18. 2️⃣ async pause()</a></li><li class="toc-sub"><a href="#step-19">19. 3️⃣ getState()</a></li><li class="toc-sub"><a href="#step-20">20. 4️⃣ runAllUnexecutedFunctions()</a></li><li class="toc-sub"><a href="#step-21">21. 🧪 Part 3 — Execution Scenario</a></li><li class="toc-sub"><a href="#step-22">22. 🧠 Part 4 — Edge Case Clarifications (I</a></li><li class="toc-sub"><a href="#step-23">23. 🔥 Part 5 — Follow-Up (Senior Level)</a></li><li class="toc-sub"><a href="#step-24">24. Extension 1:</a></li><li class="toc-sub"><a href="#step-25">25. Extension 2:</a></li><li class="toc-sub"><a href="#step-26">26. Extension 3:</a></li><li class="toc-sub"><a href="#step-27">27. Extension 4:</a></li><li class="toc-sub"><a href="#step-28">28. 🧠 What They Are ACTUALLY Testing</a></li><li class="toc-sub"><a href="#step-29">29. 🎤 How a Real Interview Might Start</a></li><li class="toc-sub"><a href="#step-30">30. 🧠 STAGE 0 — Calm Opening (0–2 minutes)</a></li><li class="toc-sub"><a href="#step-31">31. 🎤 What You Say</a></li><li class="toc-sub"><a href="#step-32">32. 🧠 What Interviewer Is Checking</a></li><li class="toc-sub"><a href="#step-33">33. 🏗 STAGE 1 — Modeling the State (5 minu</a></li><li class="toc-sub"><a href="#step-34">34. 🎤 What You Say</a></li><li class="toc-sub"><a href="#step-35">35. ✍️ What You Write</a></li><li class="toc-sub"><a href="#step-36">36. 🎤 Then Say</a></li><li class="toc-sub"><a href="#step-37">37. ⚙️ STAGE 2 — Implement getState() (War</a></li><li class="toc-sub"><a href="#step-38">38. 🎤 What You Say</a></li><li class="toc-sub"><a href="#step-39">39. ✍️ What You Write</a></li><li class="toc-sub"><a href="#step-40">40. 🎤 Then Say</a></li><li class="toc-sub"><a href="#step-41">41. 🚀 STAGE 3 — Implement run() (Core Engi</a></li><li class="toc-sub"><a href="#step-42">42. 🎤 What You Say BEFORE Coding</a></li><li class="toc-sub"><a href="#step-43">43. ✍️ What You Write</a></li><li class="toc-sub"><a href="#step-44">44. 🎤 Pause and Explain</a></li><li class="toc-sub"><a href="#step-45">45. ⏸ STAGE 4 — Implement pause() (Critica</a></li><li class="toc-sub"><a href="#step-46">46. 🎤 What You Say Before Coding</a></li><li class="toc-sub"><a href="#step-47">47. ✍️ What You Write</a></li><li class="toc-sub"><a href="#step-48">48. 🎤 Then Explain</a></li><li class="toc-sub"><a href="#step-49">49. 🔁 STAGE 5 — Implement runAllUnexecuted</a></li><li class="toc-sub"><a href="#step-50">50. ✍️ What You Write</a></li><li class="toc-sub"><a href="#step-51">51. 🎤 What You Say</a></li><li class="toc-sub"><a href="#step-52">52. 🧠 STAGE 6 — Edge Case Discussion (Seni</a></li><li class="toc-sub"><a href="#step-53">53. 🏆 What Makes This a 9/10 Answer</a></li><li class="toc-sub"><a href="#step-54">54. 🔥 If Interviewer Pushes Further</a></li><li class="toc-sub"><a href="#step-55">55. 🎯 Your Next Training Step</a></li><li class="toc-sub"><a href="#step-56">56. Test it</a></li><li class="toc-sub"><a href="#step-57">57. ✅ Why Promise.resolve(task())?</a></li><li class="toc-sub"><a href="#step-58">58. ✅ Why store this.currentPromise?</a></li><li class="toc-sub"><a href="#step-59">59. ✅ Why use while instead of forEach?</a></li><li class="toc-sub"><a href="#step-60">60. Key Requirements</a></li><li class="toc-sub"><a href="#step-61">61. 🧩 Part 1 — Core Problem Statement (Ini</a></li><li class="toc-sub"><a href="#step-62">62. 🧠 Part 2 — Constructor Requirements</a></li><li><a href="#insights">Key Insights</a></li><li><a href="#takeaway">Takeaway</a></li>
+    </ul>
+  </nav>
+
+  <div class="content">
+    <header>
+      <div class="kicker">JavaScript Interview &middot; Implementation Question</div>
+      <h1>Promise Scheduler Challenge</h1>
+      <p class="lede">Video_URL : https://youtu.be/xNf_jEKz13Q?si=4QuTt6gJCiyRQ9G8 This question was asked in Hive's 2025 Frontend Interview Test -</p>
+      <div class="badges">
+<span class="badge-meta company"><b>Company:</b> Hive</span><span class="badge-meta"><b>Difficulty:</b> &#11088;&#11088;&#11088;</span><span class="badge-meta"><b>Category:</b> Async Control Flow</span><span class="badge-meta"><b>Frequency:</b> Low</span>
+      </div>
+    </header>
+
+    <main>
+<section class="card" id="question"><h2>The question</h2><p class="hint">Restate what the interviewer is really asking before you write code.</p><ul><li>Functions must be executed one by one (sequentially).</li><li>The scheduler must support pausing.</li><li>After a pause, resuming via <code>run()</code> should start exactly where the scheduler left off.</li><li>The class must handle both synchronous and asynchronous functions.</li><li>Accept an array of functions.</li><li>Each function may be:</li></ul><div class="problem-grid"><div class="io-box"><div class="label">Input</div><div class="code-wrap"><pre><code>// Initialization
+const options = {
+  startIndex: 0,
+  callbacks: {
+    onCompleted: (results) =&gt; console.log(results)
+  }
+};
+
+const scheduler = new PromiseScheduler(asyncFunctionsWhichReturnPromises, options);
+
+// Start execution
+scheduler.run();
+
+// Example: Pause after 6 seconds
+await delay(6000);
+await scheduler.pause();
+
+// Check State
+const state = scheduler.getState();</code></pre></div></div><div class="io-box"><div class="label">Output</div><div class="code-wrap"><pre><code>{
+  status: 'paused',
+  unexecutedFunctionsIndices: [3, 4, 5]
+}
+*/
+Resume
+scheduler.runAllUnexecutedFunctions();</code></pre></div></div></div></section>
+<section class="card" id="scenarios"><h2>How the question is asked</h2><div class="step" id="scenario-a"><div class="step-num">A</div><div class="step-body"><h3>Direct request</h3><p class="say">&ldquo;Functions must be executed one by one (sequentially).&rdquo;</p><p>The interviewer wants to see you reason about async control flow and get a working implementation.</p></div></div><div class="step" id="scenario-b"><div class="step-num">B</div><div class="step-body"><h3>Compare the approaches</h3><p class="say">&ldquo;Start simple, then ask me to handle the harder case.&rdquo;</p></div></div></section>
+<section class="card" id="steps"><h2>How to answer, step by step</h2><div class="step" id="step-1"><div class="step-num">1</div><div class="step-body"><h3>Understand the requirement</h3><p>The goal is to create a <b>JavaScript Class</b> that accepts an array of functions (which may be asynchronous). The class exposes methods to execute these functions in <b>serial</b> (one by one) while providing the ability to <b>pause</b> execution.</p></div></div><div class="step" id="step-2"><div class="step-num">2</div><div class="step-body"><h3>2. Constructor &amp; Options</h3><p>The class should be named <code>PromiseScheduler</code>. It accepts an array of functions and an optional <code>options</code> object.</p></div></div><div class="step" id="step-3"><div class="step-num">3</div><div class="step-body"><h3>Constructor Signature</h3><p>JavaScript</p><div class="code-wrap"><pre><code>const promiseSchedulerInstance = new PromiseScheduler(asyncFunctionsWhichReturnPromises, options);</code></pre></div></div></div><div class="step" id="step-4"><div class="step-num">4</div><div class="step-body"><h3>The <code>options</code> Object</h3><p>|<b>Property</b>|<b>Type</b>|<b>Description</b>| |&mdash;-|&mdash;-|&mdash;-| |<code>startIndex</code>|<code>number</code>|The index to start execution from when <code>run()</code> is called for the first time. (Default: <code>0</code>)| |<code>callbacks</code>|<code>object</code>|An object containing lifecycle hooks.| |<code>callbacks.onCompleted</code>|<code>function</code>|Triggered when all functions have been resolved or rejected. Receives <code>arrayOfResultsOfAllFunctions</code> as an argument.|</p></div></div><div class="step" id="step-5"><div class="step-num">5</div><div class="step-body"><h3>3. Class Methods</h3><p>You are required to implement the following four methods:</p></div></div><div class="step" id="step-6"><div class="step-num">6</div><div class="step-body"><h3><code>run()</code></h3><ul><li><p>Starts executing functions in serial starting from the <code>startIndex</code> (or the current internal index if resumed).</p></li><li><p>Does not return anything.</p></li><li><p>If already <code>in-progress</code>, calling this should have no effect.</p></li></ul></div></div><div class="step" id="step-7"><div class="step-num">7</div><div class="step-body"><h3><code>async pause()</code></h3><ul><li><p>Pauses the scheduler.</p></li><li><p><b>Crucial:</b> It must <code>await</code> the currently executing function to resolve before officially pausing.</p></li><li><p>Next execution of <code>run()</code> begins from the next index in the array.</p></li></ul></div></div><div class="step" id="step-8"><div class="step-num">8</div><div class="step-body"><h3><code>getState()</code></h3><p>Returns an object representing the current internal state of the scheduler:</p><p>JavaScript</p><div class="code-wrap"><pre><code>{
+  status: 'in-progress' | 'paused' | 'completed',
+  unexecutedFunctionsIndices: [] // Array of indices not yet executed
+}</code></pre></div></div></div><div class="step" id="step-9"><div class="step-num">9</div><div class="step-body"><h3><code>runAllUnexecutedFunctions()</code></h3><ul><li><p>Triggers the scheduler to execute all pending functions in serial.</p></li><li><p>Must handle cases where <code>startIndex</code> was non-zero.</p></li><li><p>Has no effect if the scheduler is already in an <code>in-progress</code> state.</p></li></ul></div></div><div class="step" id="step-10"><div class="step-num">10</div><div class="step-body"><h3>Input: Array of Functions</h3><p>The input array can contain various types of functions that return promises or values.</p><p>JavaScript</p><div class="code-wrap"><pre><code>const asyncFunctionsWhichReturnPromises = [
+  // Example 1: Standard Promise with setTimeout
+  () =&gt; new Promise((resolve) =&gt; setTimeout(() =&gt; resolve(true), 5000)),
+  
+  // Example 2: Async function using await
+  async () =&gt; {
+    await delay(5000);
+    return true;
+  },
+  
+  // Example 3: Image loading Promise
+  () =&gt; {
+    return new Promise((resolve, reject) =&gt; {
+      const image = new Image();
+      image.onload = () =&gt; resolve(image);
+      image.onerror = () =&gt; reject();
+      image.src = "somePng.png";
+    });
+  },
+  // ... more functions
+];</code></pre></div></div></div><div class="step" id="step-11"><div class="step-num">11</div><div class="step-body"><h3>🧪 Senior Frontend Machine Coding Interview Question</h3></div></div><div class="step" id="step-12"><div class="step-num">12</div><div class="step-body"><h3>Where:</h3></div></div><div class="step" id="step-13"><div class="step-num">13</div><div class="step-body"><h3><code>tasks</code></h3><p>An array like:</p><div class="code-wrap"><pre><code>[
+  () =&gt; Promise.resolve(1),
+  async () =&gt; 2,
+  () =&gt; new Promise(res =&gt; setTimeout(() =&gt; res(3), 1000)),
+]</code></pre></div><p>Each element is a <b>function</b>, not a promise.</p></div></div><div class="step" id="step-14"><div class="step-num">14</div><div class="step-body"><h3><code>options</code> (Optional)</h3><p>It may contain:</p><div class="code-wrap"><pre><code>{
+  startIndex: number,
+  callbacks: {
+    onCompleted: (results) =&gt; void
+  }
+}</code></pre></div></div></div><div class="step" id="step-15"><div class="step-num">15</div><div class="step-body"><h3>Behavior:</h3><ul><li><p><code>startIndex</code> determines where execution begins the first time <code>run()</code> is called.</p></li><li><p><code>onCompleted</code> should fire only when ALL tasks have been executed (resolved or rejected). Default:</p></li><li><div class="code-wrap"><pre><code>startIndex = 0</code></pre></div></li></ul></div></div><div class="step" id="step-16"><div class="step-num">16</div><div class="step-body"><h3>⚙️ Required Methods</h3><p>You must implement the following methods.</p></div></div><div class="step" id="step-17"><div class="step-num">17</div><div class="step-body"><h3>1️⃣ run()</h3><ul><li><p>Starts execution from:</p></li><li><p><code>startIndex</code> (first run)</p></li><li><p>or last paused index (if resumed)</p></li><li><p>If already running → do nothing</p></li><li><p>Must not run tasks in parallel</p></li><li><p>Must handle rejected promises without crashing</p></li></ul></div></div><div class="step" id="step-18"><div class="step-num">18</div><div class="step-body"><h3>2️⃣ async pause()</h3><p>This is the most important requirement.</p><ul><li><p>If called while running:</p></li><li><p>It must NOT kill the current promise.</p></li><li><p>It must wait for the currently executing function to finish.</p></li><li><p>Then stop before starting the next one.</p></li><li><p>If not running → do nothing This method must be <code>async</code>.</p></li></ul></div></div><div class="step" id="step-19"><div class="step-num">19</div><div class="step-body"><h3>3️⃣ getState()</h3><p>Must return:</p><div class="code-wrap"><pre><code>{
+  status: 'in-progress' | 'paused' | 'completed',
+  unexecutedFunctionsIndices: number[]
+}</code></pre></div><p>Where:</p><ul><li><p><code>status</code> reflects scheduler state</p></li><li><p><code>unexecutedFunctionsIndices</code> are tasks not yet started</p></li></ul></div></div><div class="step" id="step-20"><div class="step-num">20</div><div class="step-body"><h3>4️⃣ runAllUnexecutedFunctions()</h3><ul><li><p>Should execute all remaining tasks</p></li><li><p>Should behave like resuming execution</p></li><li><p>If already running → no effect</p></li></ul></div></div><div class="step" id="step-21"><div class="step-num">21</div><div class="step-body"><h3>🧪 Part 3 — Execution Scenario</h3><p>You will be tested with something like:</p><div class="code-wrap"><pre><code>scheduler.run();
+
+setTimeout(() =&gt; {
+  scheduler.pause();
+}, 6000);</code></pre></div><p>After pausing, we may call:</p><div class="code-wrap"><pre><code>scheduler.run();</code></pre></div><p>Or:</p><div class="code-wrap"><pre><code>scheduler.runAllUnexecutedFunctions();</code></pre></div><p>Execution must continue correctly.</p></div></div><div class="step" id="step-22"><div class="step-num">22</div><div class="step-body"><h3>🧠 Part 4 — Edge Case Clarifications (Interviewer May Ask)</h3><p>Be ready to answer:</p><ol><li><p>What if a task throws synchronously?</p></li><li><p>What if pause() is called multiple times?</p></li><li><p>What if run() is called twice quickly?</p></li><li><p>What if startIndex is 3 in an array of 5?</p></li><li><p>What if a task returns a non-promise value?</p></li><li><p>What if a task rejects?</p></li><li><p>Can we cancel a running task?</p></li><li><p>What happens if tasks array is empty?</p></li></ol></div></div><div class="step" id="step-23"><div class="step-num">23</div><div class="step-body"><h3>🔥 Part 5 — Follow-Up (Senior Level)</h3><p>After you finish basic implementation, interviewer may ask:</p></div></div><div class="step" id="step-24"><div class="step-num">24</div><div class="step-body"><h3>Extension 1:</h3><blockquote><p>Can you modify this to support concurrency = 2?</p></blockquote><p>Now tasks can run 2 at a time but still preserve order of results.</p></div></div><div class="step" id="step-25"><div class="step-num">25</div><div class="step-body"><h3>Extension 2:</h3><blockquote><p>How would you make this cancellable?</p></blockquote></div></div><div class="step" id="step-26"><div class="step-num">26</div><div class="step-body"><h3>Extension 3:</h3><blockquote><p>How would you design this as a reusable NPM package?</p></blockquote></div></div><div class="step" id="step-27"><div class="step-num">27</div><div class="step-body"><h3>Extension 4:</h3><blockquote><p>Can you convert this into a hook in React?</p></blockquote></div></div><div class="step" id="step-28"><div class="step-num">28</div><div class="step-body"><h3>🧠 What They Are ACTUALLY Testing</h3><p>This question tests:</p><p>|Skill|What They Observe| |&mdash;-|&mdash;-| |Async mastery|Do you understand await in loops?| |State modeling|Do you use proper status management?| |Race condition handling|Can you prevent multiple loops?| |Graceful pausing|Do you store currentPromise?| |Error handling|Does one failure crash system?| |Production thinking|Do you consider edge cases?| |Communication|Do you think out loud?|</p></div></div><div class="step" id="step-29"><div class="step-num">29</div><div class="step-body"><h3>🎤 How a Real Interview Might Start</h3><p>Interviewer:</p><blockquote><p>“Let’s build a Promise Scheduler. You have 40 minutes. You may ask clarifying questions before coding.”</p></blockquote><p>You should respond with:</p><ul><li><p>Clarifying constraints</p></li><li><p>Explaining approach</p></li><li><p>Modeling state</p></li><li><p>Then coding incrementally</p></li></ul></div></div><div class="step" id="step-30"><div class="step-num">30</div><div class="step-body"><h3>🧠 STAGE 0 — Calm Opening (0–2 minutes)</h3></div></div><div class="step" id="step-31"><div class="step-num">31</div><div class="step-body"><h3>🎤 What You Say</h3><blockquote><p>"Before jumping into implementation, I want to clarify a few constraints to ensure I’m modeling this correctly."</p></blockquote><p>Then ask:</p><ol><li><p>Are tasks guaranteed to be functions?</p></li><li><p>Can they return non-promise values?</p></li><li><p>Should rejected promises stop execution or continue?</p></li><li><p>Should run() return anything?</p></li><li><p>Is startIndex circular or linear only forward? Then summarize:</p><blockquote><p>"So we need a serial task runner with pause/resume capability. Since JavaScript doesn’t support canceling promises natively, pause must be graceful — meaning we wait for the current task to finish before stopping."</p></blockquote></li></ol></div></div><div class="step" id="step-32"><div class="step-num">32</div><div class="step-body"><h3>🧠 What Interviewer Is Checking</h3><ul><li><p>Do you clarify constraints?</p></li><li><p>Do you understand promises can't be cancelled?</p></li><li><p>Are you thinking architecturally?</p></li></ul></div></div><div class="step" id="step-33"><div class="step-num">33</div><div class="step-body"><h3>🏗 STAGE 1 — Modeling the State (5 minutes)</h3></div></div><div class="step" id="step-34"><div class="step-num">34</div><div class="step-body"><h3>🎤 What You Say</h3><blockquote><p>"Since this is essentially a task scheduler, I’ll first model its internal state before writing execution logic."</p></blockquote><p>Then explain:</p><p>We need to track:</p><ul><li><p>tasks</p></li><li><p>results</p></li><li><p>currentIndex</p></li><li><p>status</p></li><li><p>currentPromise</p></li><li><p>callbacks</p></li></ul></div></div><div class="step" id="step-35"><div class="step-num">35</div><div class="step-body"><h3>✍️ What You Write</h3><div class="code-wrap"><pre><code>class PromiseScheduler {
+  constructor(tasks, options = {}) {
+    this.tasks = tasks;
+    this.results = [];
+
+    this.currentIndex = options.startIndex || 0;
+    this.onCompleted = options.callbacks?.onCompleted;
+
+    this.status = 'idle'; // idle | in-progress | paused | completed
+    this.currentPromise = null;
+  }
+}</code></pre></div></div></div><div class="step" id="step-36"><div class="step-num">36</div><div class="step-body"><h3>🎤 Then Say</h3><blockquote><p>"I’m using a single <code>status</code> variable instead of multiple booleans because this behaves like a finite state machine."</p></blockquote><p>That sentence alone scores senior points.</p></div></div><div class="step" id="step-37"><div class="step-num">37</div><div class="step-body"><h3>⚙️ STAGE 2 — Implement getState() (Warm-up Method)</h3><p>Start with easiest method first.</p></div></div><div class="step" id="step-38"><div class="step-num">38</div><div class="step-body"><h3>🎤 What You Say</h3><blockquote><p>"I'll first implement getState() since it helps validate our internal state while developing."</p></blockquote></div></div><div class="step" id="step-39"><div class="step-num">39</div><div class="step-body"><h3>✍️ What You Write</h3><div class="code-wrap"><pre><code>getState() {
+  return {
+    status: this.status,
+    unexecutedFunctionsIndices: this.tasks
+      .map((_, i) =&gt; i)
+      .filter(i =&gt; i &gt;= this.currentIndex)
+  };
+}</code></pre></div></div></div><div class="step" id="step-40"><div class="step-num">40</div><div class="step-body"><h3>🎤 Then Say</h3><blockquote><p>"I’m returning a new object and a filtered array to prevent external mutation of internal state."</p></blockquote><p>That shows immutability thinking.</p></div></div><div class="step" id="step-41"><div class="step-num">41</div><div class="step-body"><h3>🚀 STAGE 3 — Implement run() (Core Engine)</h3><p>Now move to main logic.</p></div></div><div class="step" id="step-42"><div class="step-num">42</div><div class="step-body"><h3>🎤 What You Say BEFORE Coding</h3><blockquote><p>"For run(), I need to ensure:</p><ul><li><p>Only one execution loop runs at a time</p></li><li><p>Tasks execute strictly sequentially</p></li><li><p>Rejections don’t crash the scheduler</p></li><li><p>We can pause safely"</p></li></ul></blockquote></div></div><div class="step" id="step-43"><div class="step-num">43</div><div class="step-body"><h3>✍️ What You Write</h3><div class="code-wrap"><pre><code>async run() {
+  if (this.status === 'in-progress' || this.status === 'completed') {
+    return;
+  }
+
+  this.status = 'in-progress';
+
+  while (
+    this.currentIndex &lt; this.tasks.length &amp;&amp;
+    this.status === 'in-progress'
+  ) {
+    const task = this.tasks[this.currentIndex];
+
+    try {
+      this.currentPromise = Promise.resolve(task());
+      const result = await this.currentPromise;
+      this.results[this.currentIndex] = result;
+    } catch (error) {
+      this.results[this.currentIndex] = error;
+    } finally {
+      this.currentIndex++;
+    }
+  }
+
+  if (this.currentIndex === this.tasks.length) {
+    this.status = 'completed';
+    if (this.onCompleted) {
+      this.onCompleted(this.results);
+    }
+  }
+}</code></pre></div></div></div><div class="step" id="step-44"><div class="step-num">44</div><div class="step-body"><h3>🎤 Pause and Explain</h3><p>Explain these 3 critical decisions:</p></div></div><div class="step" id="step-45"><div class="step-num">45</div><div class="step-body"><h3>⏸ STAGE 4 — Implement pause() (Critical Section)</h3><p>This is where most candidates fail.</p></div></div><div class="step" id="step-46"><div class="step-num">46</div><div class="step-body"><h3>🎤 What You Say Before Coding</h3><blockquote><p>"Since JavaScript promises cannot be forcefully cancelled, pause must be cooperative. So I'll change status to 'paused' and await the currently executing promise."</p></blockquote></div></div><div class="step" id="step-47"><div class="step-num">47</div><div class="step-body"><h3>✍️ What You Write</h3><div class="code-wrap"><pre><code>async pause() {
+  if (this.status !== 'in-progress') {
+    return;
+  }
+
+  this.status = 'paused';
+
+  if (this.currentPromise) {
+    await this.currentPromise;
+  }
+}</code></pre></div></div></div><div class="step" id="step-48"><div class="step-num">48</div><div class="step-body"><h3>🎤 Then Explain</h3><blockquote><p>"Setting status to paused ensures the loop doesn’t start the next task. Awaiting currentPromise ensures graceful stopping."</p></blockquote><p>This shows deep async reasoning.</p></div></div><div class="step" id="step-49"><div class="step-num">49</div><div class="step-body"><h3>🔁 STAGE 5 — Implement runAllUnexecutedFunctions()</h3><p>Simple alias.</p></div></div><div class="step" id="step-50"><div class="step-num">50</div><div class="step-body"><h3>✍️ What You Write</h3><div class="code-wrap"><pre><code>runAllUnexecutedFunctions() {
+  this.run();
+}</code></pre></div></div></div><div class="step" id="step-51"><div class="step-num">51</div><div class="step-body"><h3>🎤 What You Say</h3><blockquote><p>"Since currentIndex is preserved, run() automatically resumes from where we paused."</p></blockquote></div></div><div class="step" id="step-52"><div class="step-num">52</div><div class="step-body"><h3>🧠 STAGE 6 — Edge Case Discussion (Senior Bonus)</h3><p>After finishing coding, don’t stop.</p><p>Start saying:</p></div></div><div class="step" id="step-53"><div class="step-num">53</div><div class="step-body"><h3>🏆 What Makes This a 9/10 Answer</h3><ul><li><p>Clarified constraints</p></li><li><p>Modeled state first</p></li><li><p>Used finite state machine pattern</p></li><li><p>Normalized promises</p></li><li><p>Prevented concurrency bugs</p></li><li><p>Handled errors</p></li><li><p>Explained decisions</p></li></ul></div></div><div class="step" id="step-54"><div class="step-num">54</div><div class="step-body"><h3>🔥 If Interviewer Pushes Further</h3><p>Be ready to answer:</p><blockquote><p>"How would you support concurrency = 3?"</p></blockquote><p>Answer:</p><ul><li><p>Maintain activeCount</p></li><li><p>Use queue</p></li><li><p>Use Promise.race</p></li><li><p>Track running promises</p></li></ul></div></div><div class="step" id="step-55"><div class="step-num">55</div><div class="step-body"><h3>🎯 Your Next Training Step</h3><p>Now I want you to do something important.</p><p>I will switch into interviewer mode and ask:</p><blockquote><p>“Walk me through your run() method. Why is it safe from race conditions?”</p></blockquote><p>You answer.</p><p>Let’s start thinking like a senior now.</p></div></div><div class="step" id="step-56"><div class="step-num">56</div><div class="step-body"><h3>Test it</h3><p>JavaScript</p><div class="code-wrap"><pre><code>// Initialization
+const options = {
+  startIndex: 0,
+  callbacks: {
+    onCompleted: (results) =&gt; console.log(results)
+  }
+};
+
+const scheduler = new PromiseScheduler(asyncFunctionsWhichReturnPromises, options);
+
+// Start execution
+scheduler.run();
+
+// Example: Pause after 6 seconds
+await delay(6000);
+await scheduler.pause();
+
+// Check State
+const state = scheduler.getState();
+/* Example Output if 3 functions finished before pause:
+{
+  status: 'paused',
+  unexecutedFunctionsIndices: [3, 4, 5]
+}
+*/
+
+// Resume
+scheduler.runAllUnexecutedFunctions();</code></pre></div></div></div><div class="step" id="step-57"><div class="step-num">57</div><div class="step-body"><h3>✅ Why <code>Promise.resolve(task())</code>?</h3><blockquote><p>"This ensures that even if task returns a non-promise value, we normalize it into a promise."</p></blockquote><p>That’s advanced async understanding.</p></div></div><div class="step" id="step-58"><div class="step-num">58</div><div class="step-body"><h3>✅ Why store <code>this.currentPromise</code>?</h3><blockquote><p>"Because pause() needs a reference to await the currently running task."</p></blockquote><p>If you don’t say this, you lose points.</p></div></div><div class="step" id="step-59"><div class="step-num">59</div><div class="step-body"><h3>✅ Why use <code>while</code> instead of <code>forEach</code>?</h3><blockquote><p>"Because forEach doesn’t respect await correctly, and while gives better control over pause conditions."</p></blockquote></div></div><div class="step" id="step-60"><div class="step-num">60</div><div class="step-body"><h3>Key Requirements</h3><ul><li><p>Functions must be executed one by one (sequentially).</p></li><li><p>The scheduler must support pausing.</p></li><li><p>After a pause, resuming via <code>run()</code> should start exactly where the scheduler left off.</p></li><li><p>The class must handle both synchronous and asynchronous functions.</p></li></ul></div></div><div class="step" id="step-61"><div class="step-num">61</div><div class="step-body"><h3>🧩 Part 1 — Core Problem Statement (Initial Prompt)</h3><blockquote><p>We want you to design a JavaScript class called <code>PromiseScheduler</code>.</p></blockquote><p>It should:</p><ol><li><p>Accept an array of functions.</p></li><li><p>Each function may be:</p></li><li><p>Synchronous</p></li><li><p>Asynchronous</p></li><li><p>Returning a Promise</p></li><li><p>When executed, they must run <b>strictly in serial</b> (one after another).</p></li><li><p>The class should allow:</p></li><li><p>Starting execution</p></li><li><p>Pausing execution</p></li><li><p>Resuming execution</p></li><li><p>Querying current state You are not allowed to use:</p></li><li><div class="code-wrap"><pre><code>Promise.all</code></pre></div></li></ol></div></div><div class="step" id="step-62"><div class="step-num">62</div><div class="step-body"><h3>🧠 Part 2 — Constructor Requirements</h3><p>Your class must accept:</p><div class="code-wrap"><pre><code>new PromiseScheduler(tasks, options)</code></pre></div></div></div></section>
+<section class="card" id="insights"><h2>Key insights</h2><ul><li>The class is a state machine &mdash; <code>InProgress | Paused | Completed</code> &mdash; and <code>getState()</code> is what makes that state observable to the interviewer.</li><li>Serial execution needs a <code>while</code> loop over an index, not <code>forEach</code>: <code>forEach</code> ignores the async pause between iterations and would start tasks in parallel.</li><li><code>Promise.resolve(task())</code> normalises a task that may or may not return a promise, so <code>await</code> is always safe.</li><li>Storing <code>this.currentPromise</code> is what lets <code>pause()</code> await the in-flight task before it stops, instead of yanking it mid-flight.</li><li><code>runAllUnexecutedFunctions()</code> drains the remainder, so a paused scheduler can still be finished deliberately rather than abandoned.</li></ul></section>
+<section class="card" id="takeaway"><h2>Takeaway</h2><div class="takeaway"><p>This question is really about modelling state explicitly. The methods look like plumbing, but what is being tested is whether you can name the states, expose them, and make pause/resume safe with respect to a task that is already running.</p></div></section>
+    </main>
+
+    <footer>
+<div class="related"><span class="related-label">Related</span><a href="64_Promise_Scheduler_Pause_Resume.md">Source markdown</a></div>
+    </footer>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.code-wrap').forEach(wrap => {
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn'; btn.textContent = 'Copy';
+  btn.addEventListener('click', () => {
+    const code = wrap.querySelector('code');
+    navigator.clipboard.writeText(code.textContent).then(() => {
+      btn.textContent = 'Copied!'; btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1500);
+    });
+  });
+  wrap.appendChild(btn);
+});
+window.addEventListener('scroll', () => {
+  const fill = document.getElementById('progressFill');
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  fill.style.width = docHeight > 0 ? (scrollTop / docHeight * 100) + '%' : '0%';
+});
+const tocLinks = document.querySelectorAll('.toc-list a');
+const sections = [];
+tocLinks.forEach(link => {
+  const id = link.getAttribute('href').slice(1);
+  const el = document.getElementById(id);
+  if (el) sections.push({ id, el, link });
+});
+function updateToc() {
+  let current = sections[0];
+  for (const s of sections) { if (s.el.getBoundingClientRect().top <= 120) current = s; }
+  tocLinks.forEach(l => l.classList.remove('active'));
+  if (current) current.link.classList.add('active');
+}
+window.addEventListener('scroll', updateToc);
+updateToc();
+</script>
+</body>
+</html>
